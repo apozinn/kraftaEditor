@@ -184,7 +184,6 @@ nlohmann::json ThemesManager::LoadThemeFile() const {
 	if (userSetting.found && wxFileExists(userSetting.value)) {
 		themePath = userSetting.value;
 	} else {
-		wxMessageBox("887");
 		if (userSetting.found) {
 			wxLogDebug(
 				_("Saved theme file not found, falling back to default."));

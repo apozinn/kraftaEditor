@@ -108,7 +108,7 @@ endif()
 FetchContent_Declare(
     curl
     GIT_REPOSITORY https://github.com/curl/curl.git
-    GIT_TAG        curl-8_8_0
+    GIT_TAG        curl-8_19_0
     GIT_SHALLOW    ON
 )
 FetchContent_MakeAvailable(curl)

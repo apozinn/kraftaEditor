@@ -27,7 +27,7 @@
       },
       "size": {
         "windows": 14,
-        "linux": 20,
+        "linux": 50,
         "macos": 20
       },
       "weight": 400,
