@@ -170,6 +170,8 @@ class MainFrame : public wxFrame {
 	 * @param WXUNUSED(event) The command event.
 	 */
 	void OnEditSettings(wxCommandEvent &WXUNUSED(event));
+	
+	void OnEditThemeFile(wxCommandEvent &WXUNUSED(event));
 
 	/**
 	 * @brief Handler for the "Edit Shortcuts" command.

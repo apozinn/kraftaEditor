@@ -207,7 +207,10 @@ enum class Project : wxWindowID {
  * @enum UserSettings
  * @brief User preferences and configuration actions.
  */
-enum class UserSettings : wxWindowID { Edit = ID_BASE_SETTINGS + 1 };
+enum class UserSettings : wxWindowID { 
+	Edit = ID_BASE_SETTINGS + 1,
+	EditThemeFile = ID_BASE_SETTINGS + 2,
+};
 
 /**
  * @enum Shortcuts

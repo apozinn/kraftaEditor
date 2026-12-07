@@ -78,6 +78,7 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
 
 	// Settings
 	EVT_MENU(+Event::UserSettings::Edit, MainFrame::OnEditSettings)
+	EVT_MENU(+Event::UserSettings::EditThemeFile, MainFrame::OnEditThemeFile)
 
 	// Keyboard Shortcuts
 	EVT_MENU(+Event::Shortcuts::Edit, MainFrame::OnEditShortcuts)

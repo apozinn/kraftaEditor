@@ -364,6 +364,26 @@ void MainFrame::OnEditSettings(wxCommandEvent &WXUNUSED(event)) {
 	}
 }
 
+void MainFrame::OnEditThemeFile(wxCommandEvent &WXUNUSED(event)) {
+    if (!m_filesTree) {
+        wxMessageBox(_("Files tree not initialized"));
+        return;
+    }
+
+    std::string path = ThemesManager::Get().CurrentThemePath;
+
+    if (path.empty()) {
+        wxMessageBox(_("Theme file path not set"));
+        return;
+    }
+
+    if (wxFileExists(path)) {
+        m_filesTree->OpenFile(path);
+    } else {
+        wxMessageBox(_("Theme file not found"));
+    }
+}
+
 void MainFrame::OnEditShortcuts(wxCommandEvent &WXUNUSED(event)) {
 	if (!m_filesTree) {
 		wxMessageBox(_("Files tree not initialized"));

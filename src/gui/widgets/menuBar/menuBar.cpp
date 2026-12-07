@@ -155,6 +155,8 @@ MenuBar::MenuBar() {
 	wxMenu *menuPreference = new wxMenu;
 	menuPreference->Append(+Event::UserSettings::Edit,
 						   _("&Settings") + GetSC("shortcut_open_settings"));
+						   menuPreference->Append(+Event::UserSettings::EditThemeFile,
+						   _("&Edit Theme") + GetSC(""));
 	menuPreference->Append(+Event::Shortcuts::Edit,
 						   _("&Shortcuts") + GetSC("shortcut_open_shortcuts"));
 

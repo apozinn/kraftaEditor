@@ -19,6 +19,7 @@
 class ThemesManager {
   public:
 	nlohmann::json currentTheme; ///< Current theme data in JSON format
+	std::string CurrentThemePath;
 
 	/**
 	 * @brief Gets the singleton instance of ThemeManager
@@ -90,5 +91,5 @@ class ThemesManager {
 	 * @throws std::runtime_error if theme file cannot be loaded or parsed
 	 * @note Expected file path: {AppPaths::ThemesDir()}/active_theme.json
 	 */
-	nlohmann::json LoadThemeFile() const;
+	nlohmann::json LoadThemeFile();
 };

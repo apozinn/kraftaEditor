@@ -170,7 +170,7 @@ bool ThemesManager::Reload() {
 	}
 }
 
-nlohmann::json ThemesManager::LoadThemeFile() const {
+nlohmann::json ThemesManager::LoadThemeFile() {
 	const bool isSystemDark = wxSystemSettings::GetAppearance().IsSystemDark();
 	const wxString defaultThemeFile =
 		ApplicationPaths::AssetsPath("themes") +
@@ -208,6 +208,7 @@ nlohmann::json ThemesManager::LoadThemeFile() const {
 	}
 
 	try {
+		CurrentThemePath = themePath.ToStdString();
 		std::ifstream file(themePath.ToStdString());
 		return nlohmann::json::parse(file);
 	} catch (const std::exception &e) {
