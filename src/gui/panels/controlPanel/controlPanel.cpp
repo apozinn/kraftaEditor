@@ -81,6 +81,7 @@ void ControlPanel::BuildMenusList() {
 
 		{"Toggle Search Page", "", +Event::View::ToggleSearchPage},
 		{"Toggle Minimap", "", +Event::View::ToggleMiniMap},
+		{"Toggle Hidden files view", "", +Event::View::ToggleHiddenFiles},
 		{"Toggle Code Search", "", +Event::View::ToggleCodeSearch},
 		{"Toggle Quick Open", "", +Event::View::ToggleQuickOpen},
 		{"Toggle File Tree", GetSC("shortcut_toggle_file_tree"),
@@ -363,6 +364,10 @@ void ControlPanel::Select(const wxString &id) {
 
 	case +Event::View::ToggleSearchPage: {
 		PostEventInMainFrame(+Event::View::ToggleSearchPage);
+	} break;
+	
+	case +Event::View::ToggleHiddenFiles: {
+		PostEventInMainFrame(+Event::View::ToggleHiddenFiles);
 	} break;
 
 	case +Event::View::ToggleMiniMap: {
