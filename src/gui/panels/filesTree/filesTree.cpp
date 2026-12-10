@@ -207,6 +207,8 @@ void FilesTree::LoadProject(wxWindow *parent, wxString path) {
 		return;
 	}
 
+	CloseProject();
+
 	if (path.Last() != PlatformInfos::OsPathSeparator())
 		path.Append(PlatformInfos::OsPathSeparator());
 

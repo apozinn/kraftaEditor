@@ -170,7 +170,7 @@ class MainFrame : public wxFrame {
 	 * @param WXUNUSED(event) The command event.
 	 */
 	void OnEditSettings(wxCommandEvent &WXUNUSED(event));
-	
+
 	void OnEditThemeFile(wxCommandEvent &WXUNUSED(event));
 
 	/**
@@ -259,6 +259,8 @@ class MainFrame : public wxFrame {
 	 */
 	void OnToggleMinimapView(wxCommandEvent &WXUNUSED(event));
 
+	void OnToggleHiddenFilesView(wxCommandEvent &WXUNUSED(event));
+
 	/**
 	 * @brief Dynamically populates a menu with the most recent workspaces.
 	 * * Clears the provided menu and rebuilds it using the history retrieved
@@ -298,8 +300,8 @@ class MainFrame : public wxFrame {
 	Tabs *m_tabs; /**< The tab control managing open editor buffers. */
 	EmptyWindow *
 		m_emptyWindow; /**< Placeholder window shown when no project is open. */
-	Terminal *m_terminal;	/**< The integrated terminal panel. */
-	StatusBar *m_statusBar; /**< The application status bar. */
+	Terminal *m_terminal;		  /**< The integrated terminal panel. */
+	StatusBar *m_statusBar;		  /**< The application status bar. */
 	ControlPanel *m_controlPanel; /**< Panel for controls like source control or
 									 project settings. */
 	QuickOpen *m_quickOpen;		  /**< Panel for quick file opening. */

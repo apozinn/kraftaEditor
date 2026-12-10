@@ -153,3 +153,18 @@ void MainFrame::ToggleSearchPage(wxCommandEvent &WXUNUSED(event)) {
 	wxCommandEvent evt(EVT_PAGE_SWITCH_SEARCH);
 	wxPostEvent(this, evt);
 }
+
+void MainFrame::OnToggleHiddenFilesView(wxCommandEvent &WXUNUSED(event)) {
+	auto &settingsManager = UserSettingsManager::Get();
+
+	bool currentState =
+		settingsManager.GetSetting<bool>("view/showHiddenFiles").value;
+	bool newState = !currentState;
+
+	settingsManager.SetSetting<bool>("view/showHiddenFiles", newState);
+
+	if (m_filesTree) {
+		m_filesTree->LoadProject(m_filesTree->GetProjectFilesContainer(),
+								 ProjectSettings::Get().GetProjectPath());
+	}
+}

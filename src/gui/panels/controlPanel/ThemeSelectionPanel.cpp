@@ -22,8 +22,8 @@ void ControlPanel::OpenThemeSelectionPanel() {
 		if (themeSelection) {
 
 			wxArrayString files;
-			wxDir::GetAllFiles(ApplicationPaths::AssetsPath("themes"),
-								   &files, "*.json", wxDIR_FILES);
+			wxDir::GetAllFiles(ApplicationPaths::AssetsPath("themes"), &files,
+							   "*.json", wxDIR_FILES);
 
 			std::vector<OptionsListStruct> m_list;
 

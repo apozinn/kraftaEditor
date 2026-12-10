@@ -130,7 +130,7 @@ class Tabs : public wxPanel {
 	 */
 	void OnNextTab();
 
-	wxSizer *sizer;		  /**< Main sizer for the Tabs panel. */
+	wxSizer *sizer; /**< Main sizer for the Tabs panel. */
 	wxBoxSizer
 		*tabsContainerSizer; /**< Sizer for the tabs inside tabsContainer. */
 	json Theme =

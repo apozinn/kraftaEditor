@@ -394,46 +394,50 @@ void TextCtrl::RemoveCurrentLine(wxCommandEvent &e) {
 }
 
 void TextCtrl::ToggleLineComment(wxCommandEvent &e) {
-    TextCtrl *focusedTextCtrl = GetFocusedTextCtrl();
-    if (!focusedTextCtrl)
-        return;
+	TextCtrl *focusedTextCtrl = GetFocusedTextCtrl();
+	if (!focusedTextCtrl)
+		return;
 
-    auto CommentLine = [focusedTextCtrl](int lineStart) {
-        char chr = (char)focusedTextCtrl->GetCharAt(lineStart);
+	auto CommentLine = [focusedTextCtrl](int lineStart) {
+		char chr = (char)focusedTextCtrl->GetCharAt(lineStart);
 
-        if (chr == ' ') {
-            while (chr == ' ') {
-                lineStart++;
-                chr = (char)focusedTextCtrl->GetCharAt(lineStart);
-            }
-        }
+		if (chr == ' ') {
+			while (chr == ' ') {
+				lineStart++;
+				chr = (char)focusedTextCtrl->GetCharAt(lineStart);
+			}
+		}
 
-        if (chr == '/' && (char)focusedTextCtrl->GetCharAt(lineStart + 1) == '/') {
-            focusedTextCtrl->DeleteRange(lineStart, 2);
-        } else {
-            focusedTextCtrl->InsertText(lineStart, "//");
-        }
-    };
+		if (chr == '/' &&
+			(char)focusedTextCtrl->GetCharAt(lineStart + 1) == '/') {
+			focusedTextCtrl->DeleteRange(lineStart, 2);
+		} else {
+			focusedTextCtrl->InsertText(lineStart, "//");
+		}
+	};
 
-    int selStart = focusedTextCtrl->GetSelectionStart();
-    int selEnd = focusedTextCtrl->GetSelectionEnd();
+	int selStart = focusedTextCtrl->GetSelectionStart();
+	int selEnd = focusedTextCtrl->GetSelectionEnd();
 
-    int startLine = focusedTextCtrl->LineFromPosition(selStart);
-    int endLine = focusedTextCtrl->LineFromPosition(selEnd);
+	int startLine = focusedTextCtrl->LineFromPosition(selStart);
+	int endLine = focusedTextCtrl->LineFromPosition(selEnd);
 
-    if (startLine != endLine) {
-        for (int i = startLine; i <= endLine; i++) {
-            CommentLine(focusedTextCtrl->PositionFromLine(i));
-        }
-    } else {
-        int k_line;
-        if (focusedTextCtrl->GetSelectionEnd() - focusedTextCtrl->GetSelectionStart() <= 0) {
-            k_line = focusedTextCtrl->PositionFromLine(focusedTextCtrl->GetCurrentLine());
-        } else {
-            k_line = focusedTextCtrl->GetSelectionStart();
-        }
-        CommentLine(k_line);
-    }
+	if (startLine != endLine) {
+		for (int i = startLine; i <= endLine; i++) {
+			CommentLine(focusedTextCtrl->PositionFromLine(i));
+		}
+	} else {
+		int k_line;
+		if (focusedTextCtrl->GetSelectionEnd() -
+				focusedTextCtrl->GetSelectionStart() <=
+			0) {
+			k_line = focusedTextCtrl->PositionFromLine(
+				focusedTextCtrl->GetCurrentLine());
+		} else {
+			k_line = focusedTextCtrl->GetSelectionStart();
+		}
+		CommentLine(k_line);
+	}
 }
 
 void TextCtrl::ToggleBlockComment(wxCommandEvent &event) {

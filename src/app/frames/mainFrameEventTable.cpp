@@ -41,25 +41,31 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
 											TextCtrl::RemoveCurrentLine)
 
 	// View Operations
-	EVT_MENU(+Event::View::ToggleMiniMap, MainFrame::OnToggleMinimapView)
-		EVT_MENU(+Event::View::ToggleCodeSearch, MainFrame::OnToggleSearch)
-			EVT_MENU(+Event::View::ToggleControlPanel,
-					 MainFrame::OnToggleControlPanel)
-				EVT_MENU(+Event::View::ToggleQuickOpen,
-						 MainFrame::OnToggleQuickOpen)
-					EVT_MENU(+Event::View::ToggleFileTree,
-							 MainFrame::OnToggleFileTreeView)
-						EVT_MENU(+Event::View::ToggleMenuBar,
-								 MainFrame::OnToggleMenuBarView)
-							EVT_MENU(+Event::View::ToggleStatusBar,
-									 MainFrame::OnToggleStatusBarView)
-								EVT_MENU(+Event::View::ToggleTabBar,
-										 MainFrame::OnToggleTabBarView)
+	EVT_MENU(
+		+Event::View::ToggleMiniMap,
+		MainFrame::OnToggleMinimapView) EVT_MENU(+Event::View::ToggleCodeSearch,
+												 MainFrame::OnToggleSearch)
+		EVT_MENU(+Event::View::ToggleControlPanel,
+				 MainFrame::OnToggleControlPanel)
+			EVT_MENU(+Event::View::ToggleQuickOpen,
+					 MainFrame::OnToggleQuickOpen)
+				EVT_MENU(+Event::View::ToggleFileTree,
+						 MainFrame::OnToggleFileTreeView)
+					EVT_MENU(+Event::View::ToggleMenuBar,
+							 MainFrame::OnToggleMenuBarView)
+						EVT_MENU(+Event::View::ToggleStatusBar,
+								 MainFrame::OnToggleStatusBarView)
+							EVT_MENU(+Event::View::ToggleTabBar,
+									 MainFrame::OnToggleTabBarView)
 
-									EVT_MENU(+Event::View::ZoomIn,
-											 TextCtrl::DoZoomIn)
-										EVT_MENU(+Event::View::ZoomOut,
-												 TextCtrl::DoZoomOut)
+								EVT_MENU(+Event::View::ZoomIn,
+										 TextCtrl::DoZoomIn)
+									EVT_MENU(+Event::View::ZoomOut,
+											 TextCtrl::DoZoomOut)
+
+										EVT_MENU(
+											+Event::View::ToggleHiddenFiles,
+											MainFrame::OnToggleHiddenFilesView)
 
 	// Project Operations
 	EVT_MENU(+Event::Project::OpenFolder, MainFrame::OnOpenFolderMenu)
@@ -78,7 +84,8 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
 
 	// Settings
 	EVT_MENU(+Event::UserSettings::Edit, MainFrame::OnEditSettings)
-	EVT_MENU(+Event::UserSettings::EditThemeFile, MainFrame::OnEditThemeFile)
+		EVT_MENU(+Event::UserSettings::EditThemeFile,
+				 MainFrame::OnEditThemeFile)
 
 	// Keyboard Shortcuts
 	EVT_MENU(+Event::Shortcuts::Edit, MainFrame::OnEditShortcuts)

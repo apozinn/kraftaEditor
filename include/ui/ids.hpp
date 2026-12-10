@@ -191,6 +191,7 @@ enum class View : wxWindowID {
 	ZoomOut = ID_BASE_VIEW + 13,
 	ZoomReset = ID_BASE_VIEW + 14,
 	ToggleSearchPage = ID_BASE_VIEW + 15,
+	ToggleHiddenFiles = ID_BASE_VIEW + 16,
 };
 
 /**
@@ -207,7 +208,7 @@ enum class Project : wxWindowID {
  * @enum UserSettings
  * @brief User preferences and configuration actions.
  */
-enum class UserSettings : wxWindowID { 
+enum class UserSettings : wxWindowID {
 	Edit = ID_BASE_SETTINGS + 1,
 	EditThemeFile = ID_BASE_SETTINGS + 2,
 };

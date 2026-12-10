@@ -7,7 +7,7 @@
         "showFilesTree": true,
         "showMenuBar": true,
         "showStatusBar": true,
-        "showHiddenFiles": false,
+        "showHiddenFiles": true,
         "showTabBar": true
     },
     "window": {

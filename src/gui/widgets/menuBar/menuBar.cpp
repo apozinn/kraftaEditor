@@ -94,10 +94,17 @@ MenuBar::MenuBar() {
 
 	wxMenu *menuView = new wxMenu;
 
+	wxMenuItem *toggleHiddenFilesView =
+		new wxMenuItem(menuView, +Event::View::ToggleHiddenFiles,
+					   _("Hidden Files") + "\t" + GetSC(""), "", wxITEM_CHECK);
+	menuView->Append(toggleHiddenFilesView);
+	toggleHiddenFilesView->Check(
+		settings.GetSetting<bool>("view/showHiddenFiles").value);
+
 	wxMenuItem *toggleFileTreeView = new wxMenuItem(
 		menuView, +Event::View::ToggleFileTree,
-		_("File Tree") + "\t" + GetSC("shortcut_toggle_file_tree"),
-		"cuzinho preto", wxITEM_CHECK);
+		_("File Tree") + "\t" + GetSC("shortcut_toggle_file_tree"), "",
+		wxITEM_CHECK);
 	menuView->Append(toggleFileTreeView);
 	toggleFileTreeView->Check(
 		settings.GetSetting<bool>("view/showFilesTree").value);
@@ -155,7 +162,7 @@ MenuBar::MenuBar() {
 	wxMenu *menuPreference = new wxMenu;
 	menuPreference->Append(+Event::UserSettings::Edit,
 						   _("&Settings") + GetSC("shortcut_open_settings"));
-						   menuPreference->Append(+Event::UserSettings::EditThemeFile,
+	menuPreference->Append(+Event::UserSettings::EditThemeFile,
 						   _("&Edit Theme") + GetSC(""));
 	menuPreference->Append(+Event::Shortcuts::Edit,
 						   _("&Shortcuts") + GetSC("shortcut_open_shortcuts"));
