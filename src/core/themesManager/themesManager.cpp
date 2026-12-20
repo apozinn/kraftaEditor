@@ -120,11 +120,11 @@ wxFont ThemesManager::GetFont() const {
 					fontNode["family"].is_object()) {
 					const auto &famNode = fontNode["family"];
 #if defined(__WXMSW__)
-					family = famNode.value("windows", defaultFamily);
+					family = famNode.value("Windows", defaultFamily);
 #elif defined(__WXMAC__)
-					family = famNode.value("macos", defaultFamily);
+					family = famNode.value("Mac", defaultFamily);
 #elif defined(__WXGTK__)
-					family = famNode.value("linux", defaultFamily);
+					family = famNode.value("Linux", defaultFamily);
 #endif
 				}
 			}

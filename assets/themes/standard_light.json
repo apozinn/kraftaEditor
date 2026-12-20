@@ -21,14 +21,14 @@
   "editor": {
     "font": {
       "family": {
-        "windows": "Consolas",
-        "linux": "DejaVu Sans Mono",
-        "macos": "Menlo"
+        "Windows": "Consolas",
+        "Linux": "JetBrains Mono",
+        "Mac": "Menlo"
       },
       "size": {
-        "windows": 14,
-        "linux": 50,
-        "macos": 20
+        "Windows": 14,
+        "Linux": 22,
+        "Mac": 20
       },
       "weight": 400,
       "lineHeight": 1.5
