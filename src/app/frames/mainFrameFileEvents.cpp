@@ -75,9 +75,6 @@ void MainFrame::LoadPath(wxString path) {
 		m_tabs->CloseAllFiles();
 		m_filesTree->CloseProject();
 
-		wxConfig globalConfig("krafta-editor");
-		globalConfig.Write("workspace", "");
-
 		new OpenFolderButton();
 		return;
 	}
@@ -92,9 +89,6 @@ void MainFrame::LoadPath(wxString path) {
 	WorkspaceStorageManager::Get().Initialize(workspaceId);
 	WorkspaceStorageManager::Get().AddToRecents(normalizedPath);
 
-	wxConfig globalConfig("krafta-editor");
-	globalConfig.Write("workspace", normalizedPath);
-
 	m_tabs->CloseAllFiles();
 	SetTitle("Krafta Editor - " + ProjectSettings::Get().GetProjectName());
 
@@ -107,7 +101,7 @@ void MainFrame::LoadPath(wxString path) {
 	AddEntry(wxFSWPath_Tree, normalizedPath);
 
 	auto lastFile = WorkspaceStorageManager::Get().GetSetting<std::string>(
-		"last_focused_file");
+		"last_opened_file");
 	if (lastFile.found && wxFileExists(lastFile.value)) {
 		m_filesTree->OpenFile(wxString(lastFile.value));
 	}

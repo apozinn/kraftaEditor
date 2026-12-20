@@ -365,7 +365,7 @@ void ControlPanel::Select(const wxString &id) {
 	case +Event::View::ToggleSearchPage: {
 		PostEventInMainFrame(+Event::View::ToggleSearchPage);
 	} break;
-	
+
 	case +Event::View::ToggleHiddenFiles: {
 		PostEventInMainFrame(+Event::View::ToggleHiddenFiles);
 	} break;

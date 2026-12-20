@@ -3,6 +3,8 @@
 #include "gui/panels/filesTree/filesTree.hpp"
 #include "platformInfos/platformInfos.hpp"
 #include "ui/ids.hpp"
+#include "workspaceStorageManager/workspaceStorageManager.hpp"
+#include <wx/config.h>
 #include <wx/window.h>
 
 ProjectSettings &ProjectSettings::Get() {
@@ -66,12 +68,18 @@ void ProjectSettings::SetProjectName(const wxString &name) {
 }
 
 void ProjectSettings::SetCurrentlyFileOpen(const wxString &filePath) {
+	if (filePath == m_currentlyFileOpen || filePath.IsEmpty())
+		return;
 	m_currentlyFileOpen = filePath;
 
 	if (auto *fileContainer = dynamic_cast<FilesTree *>(
 			wxWindow::FindWindowById(+GUI::ControlID::FilesTree))) {
 		fileContainer->SetFileHighlight(filePath);
 	}
+
+	WorkspaceStorageManager &m_workspace = WorkspaceStorageManager::Get();
+	m_workspace.currentData["last_opened_file"] = filePath.ToStdString();
+	m_workspace.Update(m_workspace.currentData);
 }
 
 void ProjectSettings::SetCurrentlyMenuDir(const wxString &dirPath) {

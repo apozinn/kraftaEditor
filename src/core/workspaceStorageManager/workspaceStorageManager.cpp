@@ -40,7 +40,7 @@ void WorkspaceStorageManager::Initialize(const std::string &workspaceId) {
 
 	StoragePath = fn.GetFullPath();
 
-	DefaultData = {{"last_opened_files", json::array()},
+	DefaultData = {{"last_opened_file", ""},
 				   {"cursor_positions", json::object()},
 				   {"folded_regions", json::object()}};
 
