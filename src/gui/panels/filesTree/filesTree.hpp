@@ -163,7 +163,8 @@ class FilesTree : public wxPanel {
 	 * @param path The path to the file.
 	 * @return A pointer to the created file container widget.
 	 */
-	wxWindow *CreateFileContainer(wxWindow *parent, const wxString &path);
+	wxWindow *CreateFileContainer(wxWindow *parent, const wxString &path,
+								  bool withPosition = false, int pos = 0);
 
 	/**
 	 * @brief Creates a container widget for displaying a directory.

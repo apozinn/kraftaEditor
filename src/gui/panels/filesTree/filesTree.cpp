@@ -6,6 +6,12 @@
 #include <system_error>
 #include <wx/filename.h>
 #include <wx/stc/stc.h>
+
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+
 using namespace widgetConstants;
 
 namespace {
@@ -299,8 +305,8 @@ void FilesTree::CreateDirectoryComponents(wxWindow *parent,
 		CreateFileContainer(parent, wxString(file.path()));
 }
 
-wxWindow *FilesTree::CreateFileContainer(wxWindow *parent,
-										 const wxString &path) {
+wxWindow *FilesTree::CreateFileContainer(wxWindow *parent, const wxString &path,
+										 bool withPosition, int pos) {
 	if (!wxFileExists(path)) {
 		wxMessageBox(ErrorMessages::FileNotFound, "Error", wxOK | wxICON_ERROR);
 		return nullptr;
@@ -355,7 +361,12 @@ wxWindow *FilesTree::CreateFileContainer(wxWindow *parent,
 	fileSizer->Add(fileName, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, 5);
 	fileContainer->SetSizer(fileSizer);
 
-	parentSizer->Add(fileContainer, 0, wxEXPAND | wxLEFT, 10);
+	if (withPosition) {
+		parentSizer->Insert(pos, fileContainer, 0, wxEXPAND | wxLEFT, 10);
+	} else {
+		parentSizer->Add(fileContainer, 0, wxEXPAND | wxLEFT, 10);
+	}
+
 	parentSizer->Layout();
 
 	fileContainer->CallForEachChild([this](wxWindow *win) {
@@ -1035,7 +1046,21 @@ void FilesTree::OnFileSystemEvent(int type, const wxString &oldPathIn,
 	const bool isFile = !wxDirExists(newPath);
 
 	auto GetContainerName = [](wxWindow *w) -> wxString {
-		return wxFileNameFromPath(w->GetName()).Lower();
+		if (!w)
+			return wxEmptyString;
+
+		wxFileName m_f(w->GetName());
+		wxString m_name;
+
+		if (m_f.IsDir()) {
+			if (!m_f.GetDirs().IsEmpty()) {
+				m_name = m_f.GetDirs().Last();
+			}
+		} else {
+			m_name = m_f.GetFullName();
+		}
+
+		return m_name.Lower();
 	};
 
 	auto IsDirContainer = [](wxWindow *w) -> bool {
@@ -1051,32 +1076,37 @@ void FilesTree::OnFileSystemEvent(int type, const wxString &oldPathIn,
 	};
 
 	auto ComputePosition = [&]() -> int {
-		const wxString newNameLower =
-			wxFileNameFromPath(TrimSeparators(newTreePath)).Lower();
-		int position = 0;
+		const std::string newNameLower =
+			wxFileNameFromPath(TrimSeparators(newTreePath))
+				.Lower()
+				.ToStdString();
+
+		std::vector<std::string> groupNames;
+		groupNames.push_back(newNameLower);
+
+		int dirsCount = 0;
 
 		for (wxWindow *child : parentComponent->GetChildren()) {
-			if (!IsContainer(child))
-				continue;
-
 			const bool childIsDir = IsDirContainer(child);
 
-			if (!isFile) {
-				if (!childIsDir)
-					break;
-				if (GetContainerName(child) < newNameLower)
-					++position;
-				else
-					break;
-			} else {
-				if (childIsDir)
-					continue;
-				if (GetContainerName(child) < newNameLower)
-					++position;
-				else
-					break;
+			if (childIsDir) {
+				dirsCount++;
+			}
+
+			if (childIsDir != isFile) {
+				groupNames.push_back(GetContainerName(child).ToStdString());
 			}
 		}
+
+		std::ranges::sort(groupNames);
+
+		auto it = std::ranges::find(groupNames, newNameLower);
+		int position = static_cast<int>(std::distance(groupNames.begin(), it));
+
+		if (isFile) {
+			position += dirsCount;
+		}
+
 		return position;
 	};
 
@@ -1089,7 +1119,7 @@ void FilesTree::OnFileSystemEvent(int type, const wxString &oldPathIn,
 							   treePath + PlatformInfos::OsPathSeparator(),
 							   true, position);
 		else
-			CreateFileContainer(parentComponent, treePath);
+			CreateFileContainer(parentComponent, treePath, true, position);
 
 		const bool wasSelected =
 			m_currentSelectedFile &&
