@@ -1,4 +1,4 @@
-# Krafta Editor 0.9.4 Beta
+# Krafta Editor 0.9.4 — Stability & Workflow Release
 
 Krafta Editor 0.9.4 is a stability and workflow release for developers who want a
 lightweight, native editor for everyday programming. It combines C++20 and native
@@ -117,4 +117,4 @@ bundled AI-agent stack.
 | `23c3e67` | Fix Unity-build symbol collisions |
 | `d23cf13` | Merge the stability fixes into `main` |
 
-Full comparison: [0.9.3.1...main](https://github.com/apozinn/kraftaEditor/compare/0.9.3.1...main).
+Full comparison: [0.9.3.1...0.9.4](https://github.com/apozinn/kraftaEditor/compare/0.9.3.1...0.9.4).
