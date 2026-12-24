@@ -16,7 +16,10 @@ Editor::Editor(wxWindow *parent, wxString path)
 	}
 }
 
-void Editor::Save(wxString path) {}
+bool Editor::Save(const wxString &path) {
+	auto *textCtrl = m_textCtrl.get();
+	return textCtrl && textCtrl->DoSave(path);
+}
 
 void Editor::LoadPath(wxString path) {}
 

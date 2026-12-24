@@ -423,10 +423,12 @@ void LspController::RequestCompletionNow(int triggerKind,
 	LspPosition(pos, line, col);
 
 	const uint64_t serial = ++m_completionSerial;
+	auto weakSelf = wxWeakRef<LspController>(this);
 	m_lsp->RequestCompletion(
 		m_uri, line, col,
-		[this, serial, wordStart, line](const std::string &raw) {
-			OnCompletionResponse(serial, wordStart, line, raw);
+		[weakSelf, serial, wordStart, line](const std::string &raw) {
+			if (weakSelf)
+				weakSelf->OnCompletionResponse(serial, wordStart, line, raw);
 		},
 		triggerKind, triggerChar);
 }

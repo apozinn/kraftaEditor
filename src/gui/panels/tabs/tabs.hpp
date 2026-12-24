@@ -66,7 +66,7 @@ class Tabs : public wxPanel {
 	/**
 	 * @brief Closes all currently open files and their respective tabs.
 	 */
-	void CloseAllFiles();
+	bool CloseAllFiles();
 
 	/**
 	 * @brief Switches the view to the currently active/selected tab.

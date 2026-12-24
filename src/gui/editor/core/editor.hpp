@@ -13,7 +13,7 @@ class Editor : public wxPanel {
   public:
 	Editor(wxWindow *parent, wxString path);
 	void LoadPath(wxString path);
-	void Save(wxString path);
+	bool Save(const wxString &path);
 
   private:
 	wxString m_path;

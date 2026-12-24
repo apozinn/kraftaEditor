@@ -98,17 +98,17 @@ void TextCtrl::SetLanguagePreferences(
 void TextCtrl::SetupAutocomplete() {
 	if (m_autocompleteController)
 		return;
-	m_autocompleteController =
-		AutoCompleteController::Create(this, m_languagePreferences);
+	m_autocompleteController.reset(
+		AutoCompleteController::Create(this, m_languagePreferences));
 }
 
 void TextCtrl::SetupLsp() {
 	if (m_lspController)
 		return;
-	m_lspController = LspController::Create(this, m_languagePreferences);
+	m_lspController.reset(LspController::Create(this, m_languagePreferences));
 	if (m_lspController && m_autocompleteController) {
-		m_lspController->SetAutocompleteController(m_autocompleteController);
-	} else {
+		m_lspController->SetAutocompleteController(
+			m_autocompleteController.get());
 	}
 }
 
@@ -200,35 +200,41 @@ void TextCtrl::OnSave(wxCommandEvent &e) {
 	focusedTextCtrl->DoSave(focusedTextCtrl->GetName());
 }
 
-void TextCtrl::DoSave(const wxString &path) {
+bool TextCtrl::DoSave(const wxString &path) {
 	try {
-		if (wxFileExists(path)) {
-			SaveFile(path);
-			changedFile = false;
-
-			if (auto tab = FindWindowByLabel(path + "_tab")) {
-				auto icon =
-					((wxStaticBitmap *)tab->GetChildren()[0]->GetChildren()[2]);
-				if (icon) {
-					icon->SetBitmap(UiUtils::CreateIcon(
-						ApplicationPaths::GetIconPath("close.svg")));
-					icon->SetLabel("saved_icon");
-					tab->Layout();
-				}
-			}
-
-			if (path == UserSettingsManager::Get().SettingsPath) {
-				UserSettingsManager::Get().LoadSettingsFromFile();
-			}
-
-			if (path == ShortCutSettingsManager::Get().ShortcutsPath) {
-				ShortCutSettingsManager::Get().LoadSettingsFromFile();
-			}
-		} else {
-			throw _("This file does not exist");
+		if (!wxFileExists(path)) {
+			wxMessageBox(_("This file does not exist"));
+			return false;
 		}
+		if (!SaveFile(path)) {
+			wxMessageBox(_("The file could not be saved"));
+			return false;
+		}
+
+		changedFile = false;
+
+		if (auto tab = FindWindowByLabel(path + "_tab")) {
+			auto icon =
+				((wxStaticBitmap *)tab->GetChildren()[0]->GetChildren()[2]);
+			if (icon) {
+				icon->SetBitmap(UiUtils::CreateIcon(
+					ApplicationPaths::GetIconPath("close.svg")));
+				icon->SetLabel("saved_icon");
+				tab->Layout();
+			}
+		}
+
+		if (path == UserSettingsManager::Get().SettingsPath) {
+			UserSettingsManager::Get().LoadSettingsFromFile();
+		}
+
+		if (path == ShortCutSettingsManager::Get().ShortcutsPath) {
+			ShortCutSettingsManager::Get().LoadSettingsFromFile();
+		}
+		return true;
 	} catch (const std::exception &e) {
 		wxMessageBox(e.what());
+		return false;
 	}
 }
 

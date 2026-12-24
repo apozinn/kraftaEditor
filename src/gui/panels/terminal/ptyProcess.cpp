@@ -166,16 +166,16 @@ void PtyProcess::Stop() {
 		CloseHandle((HANDLE)m_hPipeIn);
 		m_hPipeIn = nullptr;
 	}
-	if (m_hPipeOut) {
-		CloseHandle((HANDLE)m_hPipeOut);
-		m_hPipeOut = nullptr;
-	}
 
 	if (m_reader.joinable())
 		m_reader.join();
 	if (m_waiter.joinable())
 		m_waiter.join();
 
+	if (m_hPipeOut) {
+		CloseHandle((HANDLE)m_hPipeOut);
+		m_hPipeOut = nullptr;
+	}
 	if (m_hProcess) {
 		CloseHandle((HANDLE)m_hProcess);
 		m_hProcess = nullptr;
@@ -248,7 +248,7 @@ bool PtyProcess::Start(const Options &opts, DataCallback onData,
 	if (pid == 0) {
 		if (!opts.cwd.empty())
 			if (chdir(opts.cwd.c_str()) != 0) {
-				return false;
+				_exit(126);
 			}
 
 		std::string prog = opts.program;
@@ -272,6 +272,7 @@ bool PtyProcess::Start(const Options &opts, DataCallback onData,
 	m_pid = pid;
 	m_running.store(true);
 	m_stopRequested.store(false);
+	m_waiterDone.store(false);
 
 	int flags = fcntl(m_masterFd, F_GETFL, 0);
 	fcntl(m_masterFd, F_SETFL, flags | O_NONBLOCK);
@@ -305,11 +306,18 @@ void PtyProcess::ReaderLoop() {
 
 void PtyProcess::WaiterLoop() {
 	int status = 0;
-	while (waitpid(m_childPid, &status, 0) < 0 && errno == EINTR) {
-	}
-	int code = WIFEXITED(status)
-				   ? WEXITSTATUS(status)
-				   : (WIFSIGNALED(status) ? 128 + WTERMSIG(status) : -1);
+	const pid_t childPid = m_childPid;
+	pid_t result;
+	do {
+		result = waitpid(childPid, &status, 0);
+	} while (result < 0 && errno == EINTR);
+	int code = result < 0 ? -1
+						  : (WIFEXITED(status)
+								 ? WEXITSTATUS(status)
+								 : (WIFSIGNALED(status)
+										? 128 + WTERMSIG(status)
+										: -1));
+	m_waiterDone.store(true);
 	m_running.store(false);
 	if (m_onExit)
 		m_onExit(code);
@@ -321,23 +329,14 @@ void PtyProcess::Stop() {
 	m_stopRequested.store(true);
 
 	if (m_childPid > 0) {
-		kill(m_childPid, SIGHUP);
-		for (int i = 0; i < 20; ++i) {
-			int status = 0;
-			pid_t r = waitpid(m_childPid, &status, WNOHANG);
-			if (r == m_childPid)
-				break;
-			usleep(5000);
+		const pid_t childPid = m_childPid;
+		if (!m_waiterDone.load()) {
+			kill(childPid, SIGHUP);
+			for (int i = 0; i < 20 && !m_waiterDone.load(); ++i)
+				usleep(5000);
+			if (!m_waiterDone.load())
+				kill(childPid, SIGKILL);
 		}
-		kill(m_childPid, SIGKILL);
-		int status = 0;
-		waitpid(m_childPid, &status, 0);
-		m_childPid = 0;
-	}
-
-	if (m_masterFd >= 0) {
-		close(m_masterFd);
-		m_masterFd = -1;
 	}
 
 	if (m_reader.joinable())
@@ -345,6 +344,11 @@ void PtyProcess::Stop() {
 	if (m_waiter.joinable())
 		m_waiter.join();
 
+	if (m_masterFd >= 0) {
+		close(m_masterFd);
+		m_masterFd = -1;
+	}
+	m_childPid = 0;
 	m_running.store(false);
 	m_pid = 0;
 }

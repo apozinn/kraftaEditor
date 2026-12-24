@@ -13,11 +13,11 @@
 
 namespace {
 
-constexpr int kPanelWidth = 480;
-constexpr int kPanelHeight = 280;
-constexpr int kRowPadding = 8;
-constexpr int kRowSpacing = 2;
-constexpr int kSearchPadding = 8;
+constexpr int kSelectionPanelWidth = 480;
+constexpr int kSelectionPanelHeight = 280;
+constexpr int kSelectionRowPadding = 8;
+constexpr int kSelectionRowSpacing = 2;
+constexpr int kSelectionSearchPadding = 8;
 
 // Posição do mouse na última navegação por teclado / reconstrução da lista.
 // No Windows, rolar ou refazer o layout com o cursor parado gera
@@ -32,8 +32,8 @@ void RestoreMainFrameFocus() {
 		top->SetFocus();
 }
 
-wxColour GetThemeColor(const nlohmann::json &theme, const char *key,
-					   const wxColour &fallback) {
+wxColour GetSelectionThemeColor(const nlohmann::json &theme, const char *key,
+								const wxColour &fallback) {
 	if (!theme.contains(key) || !theme[key].is_string())
 		return fallback;
 
@@ -44,7 +44,8 @@ wxColour GetThemeColor(const nlohmann::json &theme, const char *key,
 	}
 }
 
-wxFont MakeMonospaceFont(int size, wxFontWeight weight = wxFONTWEIGHT_NORMAL) {
+wxFont MakeSelectionMonospaceFont(
+	int size, wxFontWeight weight = wxFONTWEIGHT_NORMAL) {
 	wxFont font(size, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, weight);
 #if defined(__WXMSW__)
 	font.SetFaceName("Consolas");
@@ -90,7 +91,8 @@ wxPanel *StepRow(wxWindow *container, wxPanel *current, bool forward) {
 } // namespace
 
 SelectionPanel::SelectionPanel(wxFrame *parent, wxWindowID id)
-	: wxPanel(parent, id, wxDefaultPosition, wxSize(kPanelWidth, kPanelHeight),
+	: wxPanel(parent, id, wxDefaultPosition,
+			  wxSize(kSelectionPanelWidth, kSelectionPanelHeight),
 			  wxBORDER_SIMPLE | wxTAB_TRAVERSAL),
 	  m_parent(parent) {
 	if (!parent) {
@@ -99,19 +101,20 @@ SelectionPanel::SelectionPanel(wxFrame *parent, wxWindowID id)
 	}
 
 	const auto &theme = ThemesManager::Get().currentTheme;
-	m_bgColor = GetThemeColor(theme, "main", wxColour(30, 30, 30));
+	m_bgColor = GetSelectionThemeColor(theme, "main", wxColour(30, 30, 30));
 	m_selectedColor =
-		GetThemeColor(theme, "selectedFile", wxColour(60, 60, 60));
-	m_textColor = GetThemeColor(theme, "text", *wxWHITE);
-	m_borderColor = GetThemeColor(theme, "secondaryText", wxColour(80, 80, 80));
+		GetSelectionThemeColor(theme, "selectedFile", wxColour(60, 60, 60));
+	m_textColor = GetSelectionThemeColor(theme, "text", *wxWHITE);
+	m_borderColor =
+		GetSelectionThemeColor(theme, "secondaryText", wxColour(80, 80, 80));
 	m_iconsDir = ApplicationPaths::AssetsPath("icons");
 
 	SetBackgroundColour(m_bgColor);
-	SetSize(wxSize(kPanelWidth, kPanelHeight));
-	SetMinSize(wxSize(kPanelWidth, kPanelHeight));
+	SetSize(wxSize(kSelectionPanelWidth, kSelectionPanelHeight));
+	SetMinSize(wxSize(kSelectionPanelWidth, kSelectionPanelHeight));
 
 	const wxSize parentSize = parent->GetClientSize();
-	SetPosition(wxPoint((parentSize.x - kPanelWidth) / 2, 60));
+	SetPosition(wxPoint((parentSize.x - kSelectionPanelWidth) / 2, 60));
 
 	// Mesma ordem do ControlPanel: sizer ligado antes de montar o layout
 	m_sizer = new wxBoxSizer(wxVERTICAL);
@@ -161,9 +164,9 @@ void SelectionPanel::BuildLayout() {
 			topContainer, wxID_ANY, wxBitmapBundle::FromBitmap(searchBmp));
 		searchIcon->SetBackgroundColour(m_bgColor);
 		topSizer->Add(searchIcon, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT,
-					  kSearchPadding);
+					  kSelectionSearchPadding);
 	} else {
-		topSizer->AddSpacer(kSearchPadding);
+		topSizer->AddSpacer(kSelectionSearchPadding);
 	}
 
 	m_searchInput =
@@ -171,12 +174,12 @@ void SelectionPanel::BuildLayout() {
 					   wxDefaultSize, wxBORDER_NONE | wxTE_PROCESS_ENTER);
 	m_searchInput->SetBackgroundColour(m_bgColor);
 	m_searchInput->SetForegroundColour(m_textColor);
-	m_searchInput->SetFont(MakeMonospaceFont(11));
+	m_searchInput->SetFont(MakeSelectionMonospaceFont(11));
 	m_searchInput->SetMinSize(wxSize(-1, 24));
 	m_searchInput->Bind(wxEVT_TEXT, &SelectionPanel::OnSearchModified, this);
 	topSizer->Add(m_searchInput, 1,
 				  wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM,
-				  kSearchPadding);
+				  kSelectionSearchPadding);
 
 	topContainer->SetSizer(topSizer);
 	m_sizer->Add(topContainer, 0, wxEXPAND);
@@ -217,7 +220,8 @@ void SelectionPanel::BuildOptions(
 		if (!row)
 			continue;
 
-		containerSizer->Add(row, 0, wxEXPAND | wxTOP | wxBOTTOM, kRowSpacing);
+		containerSizer->Add(row, 0, wxEXPAND | wxTOP | wxBOTTOM,
+							kSelectionRowSpacing);
 
 		if (!firstSelected) {
 			HighlightRow(row);
@@ -245,23 +249,24 @@ wxPanel *SelectionPanel::CreateOptionRow(const OptionsListStruct &option) {
 
 	auto *titleText = new wxStaticText(row, wxID_ANY, option.title);
 	titleText->SetName(wxString::Format("%d", option.id));
-	titleText->SetFont(MakeMonospaceFont(10));
+	titleText->SetFont(MakeSelectionMonospaceFont(10));
 	titleText->SetForegroundColour(m_textColor);
 	titleText->SetBackgroundColour(m_bgColor);
 	titleText->Bind(wxEVT_LEFT_UP, &SelectionPanel::OnRowClick, this);
 	titleText->Bind(wxEVT_ENTER_WINDOW, &SelectionPanel::OnRowEnter, this);
 	titleText->Bind(wxEVT_LEAVE_WINDOW, &SelectionPanel::OnRowLeave, this);
-	rowSizer->Add(titleText, 1, wxALIGN_CENTER_VERTICAL | wxALL, kRowPadding);
+	rowSizer->Add(titleText, 1, wxALIGN_CENTER_VERTICAL | wxALL,
+				  kSelectionRowPadding);
 
 	if (!option.description.empty()) {
 		auto *descText = new wxStaticText(
 			row, wxID_ANY, wxString::FromUTF8(option.description));
-		descText->SetFont(MakeMonospaceFont(8));
+		descText->SetFont(MakeSelectionMonospaceFont(8));
 		descText->SetForegroundColour(m_borderColor);
 		descText->SetBackgroundColour(m_bgColor);
 		descText->Bind(wxEVT_LEFT_UP, &SelectionPanel::OnRowClick, this);
 		rowSizer->Add(descText, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT,
-					  kRowPadding);
+					  kSelectionRowPadding);
 	}
 
 	row->SetSizer(rowSizer);

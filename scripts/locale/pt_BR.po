@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: none\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
@@ -564,3 +564,23 @@ msgstr ""
 #: ../src/utils/appPaths/appPaths.cpp:143
 msgid "Warning"
 msgstr ""
+
+#: ../src/gui/editor/controls/textCtrl/textCtrl.cpp
+msgid "This file does not exist"
+msgstr "Este arquivo não existe."
+
+#: ../src/gui/editor/controls/textCtrl/textCtrl.cpp
+msgid "The file could not be saved"
+msgstr "Não foi possível salvar o arquivo."
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search could not be started."
+msgstr "Não foi possível iniciar a busca."
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search failed: %s"
+msgstr "Falha na busca: %s"
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search canceled (%u result(s))."
+msgstr "Busca cancelada (%u resultado(s))."

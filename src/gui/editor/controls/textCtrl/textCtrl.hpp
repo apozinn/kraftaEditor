@@ -66,7 +66,7 @@ class TextCtrl : public wxStyledTextCtrl {
 	void SetupLsp();
 	void RecreateMinimap();
 	void OnSave(wxCommandEvent &e);
-	void DoSave(const wxString &path);
+	bool DoSave(const wxString &path);
 	void SaveAs(wxCommandEvent &e);
 	void SaveAll(wxCommandEvent &e);
 	void CloseFile(wxCommandEvent &e);
@@ -125,8 +125,8 @@ class TextCtrl : public wxStyledTextCtrl {
 	ProjectSettings &projectSettings = ProjectSettings::Get();
 	wxString currentPath;
 	languagePreferencesStruct m_languagePreferences;
-	AutoCompleteController *m_autocompleteController = nullptr;
-	LspController *m_lspController = nullptr;
+	std::unique_ptr<AutoCompleteController> m_autocompleteController;
+	std::unique_ptr<LspController> m_lspController;
 	StatusBar *statusBar =
 		((StatusBar *)FindWindowById(+GUI::ControlID::StatusBar));
 	wxDECLARE_NO_COPY_CLASS(TextCtrl);
