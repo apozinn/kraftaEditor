@@ -14,6 +14,8 @@
 #include <wx/wx.h>
 
 #include <memory>
+#include <thread>
+#include <vector>
 
 class SearchPage : public wxPanel {
   public:
@@ -41,6 +43,8 @@ class SearchPage : public wxPanel {
 
 	void ShowStatus(const wxString &message);
 	void ClearStatus();
+	void FinishSearch(std::vector<SearchResult> results, bool completed,
+					  const wxString &error);
 
 	wxSearchCtrl *m_searchCtrl{nullptr};
 	wxTextCtrl *m_replaceCtrl{nullptr};
@@ -54,7 +58,8 @@ class SearchPage : public wxPanel {
 	wxStaticText *m_statusText{nullptr};
 	wxDataViewCtrl *m_resultsView{nullptr};
 	wxObjectDataPtr<SearchResultsModel> m_resultsModel;
-	SearchEngine m_searchEngine;
+	std::shared_ptr<SearchEngine> m_searchEngine;
+	std::thread m_searchThread;
 	wxString m_workspaceRoot;
 	bool m_searching{false};
 };

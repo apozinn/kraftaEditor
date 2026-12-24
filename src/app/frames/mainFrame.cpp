@@ -32,10 +32,13 @@ MainFrame::MainFrame(const wxString &title)
 	ThemeApplier::ApplyTheme(this, ThemesManager::Get().currentTheme);
 }
 
-MainFrame::~MainFrame() { delete m_watcher; }
+MainFrame::~MainFrame() {
+	m_saveSettingsTimer.Stop();
+	delete m_watcher;
+}
 
 void MainFrame::SetupSettingsTimer() {
-	m_saveSettingsTimer = new wxTimer(this, ID_SAVE_SETTINGS_TIMER);
+	m_saveSettingsTimer.SetOwner(this, ID_SAVE_SETTINGS_TIMER);
 	Bind(wxEVT_TIMER, &MainFrame::OnSaveSettingsTimer, this,
 		 ID_SAVE_SETTINGS_TIMER);
 }
@@ -244,12 +247,12 @@ void MainFrame::SetupAccelerators() {
 }
 
 void MainFrame::OnFrameResized(wxSizeEvent &event) {
-	m_saveSettingsTimer->Start(500, wxTIMER_ONE_SHOT);
+	m_saveSettingsTimer.Start(500, wxTIMER_ONE_SHOT);
 	event.Skip();
 }
 
 void MainFrame::OnFrameMaximized(wxMaximizeEvent &event) {
-	m_saveSettingsTimer->Start(500, wxTIMER_ONE_SHOT);
+	m_saveSettingsTimer.Start(500, wxTIMER_ONE_SHOT);
 	event.Skip();
 }
 
@@ -402,17 +405,17 @@ void MainFrame::OnEditShortcuts(wxCommandEvent &WXUNUSED(event)) {
 void MainFrame::OnExit(wxCommandEvent &WXUNUSED(event)) { Close(true); }
 
 void MainFrame::OnClose(wxCloseEvent &event) {
-	static bool isClosing = false;
-
-	if (isClosing) {
+	if (m_isClosing) {
 		event.Skip();
 		return;
 	}
-	isClosing = true;
 
-	if (m_tabs) {
-		m_tabs->CloseAllFiles();
+	if (m_tabs && !m_tabs->CloseAllFiles()) {
+		if (event.CanVeto())
+			event.Veto();
+		return;
 	}
+	m_isClosing = true;
 
 	if (m_watcher) {
 		m_watcher->RemoveAll();
@@ -420,7 +423,18 @@ void MainFrame::OnClose(wxCloseEvent &event) {
 		wxDELETE(m_watcher);
 	}
 
-	LspManager::Get().ShutdownAll();
+	bool anotherFrameOpen = false;
+	for (auto node = wxTopLevelWindows.GetFirst(); node;
+		 node = node->GetNext()) {
+		wxWindow *window = node->GetData();
+		if (window != this && dynamic_cast<MainFrame *>(window) &&
+			!window->IsBeingDeleted()) {
+			anotherFrameOpen = true;
+			break;
+		}
+	}
+	if (!anotherFrameOpen)
+		LspManager::Get().ShutdownAll();
 
 	Destroy();
 	event.Skip(false);

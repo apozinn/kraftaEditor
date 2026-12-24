@@ -64,6 +64,8 @@ void SearchEngine::AddIgnoredDirectory(const wxString &name) {
 
 void SearchEngine::RequestCancel() { m_cancelRequested.store(true); }
 
+void SearchEngine::ResetCancel() { m_cancelRequested.store(false); }
+
 bool SearchEngine::IsCancelled() const { return m_cancelRequested.load(); }
 
 bool SearchEngine::ShouldIgnoreDirectory(const wxString &name) const {
@@ -75,7 +77,6 @@ bool SearchEngine::ShouldIgnoreDirectory(const wxString &name) const {
 bool SearchEngine::Search(const wxString &needle, int flags,
 						  const ResultCallback &onResult,
 						  const ProgressCallback &onProgress) {
-	m_cancelRequested.store(false);
 	m_filesScanned = 0;
 
 	if (m_workspaceRoot.IsEmpty() || needle.IsEmpty())

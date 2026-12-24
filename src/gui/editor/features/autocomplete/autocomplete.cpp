@@ -8,6 +8,19 @@ AutoCompleteController::AutoCompleteController(
 	BindEvents();
 }
 
+AutoCompleteController::~AutoCompleteController() {
+	if (auto *stc = dynamic_cast<wxStyledTextCtrl *>(m_textCtrl.get())) {
+		stc->Unbind(wxEVT_STC_AUTOCOMP_CANCELLED,
+					&AutoCompleteController::OnAutoCompEvent, this);
+		stc->Unbind(wxEVT_STC_AUTOCOMP_SELECTION,
+					&AutoCompleteController::OnAutoCompEvent, this);
+		stc->Unbind(wxEVT_STC_AUTOCOMP_COMPLETED,
+					&AutoCompleteController::OnAutoCompEvent, this);
+		stc->Unbind(wxEVT_STC_AUTOCOMP_CHAR_DELETED,
+					&AutoCompleteController::OnAutoCompEvent, this);
+	}
+}
+
 AutoCompleteController *
 AutoCompleteController::Create(TextCtrl *textCtrl,
 							   languagePreferencesStruct languagePreferences) {

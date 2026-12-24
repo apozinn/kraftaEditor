@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <system_error>
 #include <wx/filename.h>
+#include <wx/log.h>
 #include <wx/stc/stc.h>
 
 #include <algorithm>
@@ -272,23 +273,28 @@ void FilesTree::CreateDirectoryComponents(wxWindow *parent,
 
 	std::vector<std::filesystem::directory_entry> folders, files;
 
-	for (auto const &entry :
-		 std::filesystem::directory_iterator{path.ToStdString()}) {
-		wxString fileName = wxFileNameFromPath(wxString(entry.path()));
-		if (fileName.IsEmpty())
-			continue;
-
-		auto firstChar = fileName[0];
-
-		if (entry.is_directory()) {
-			if (showHiddenDirs.value == false && firstChar == '.')
+	try {
+		for (auto const &entry :
+			 std::filesystem::directory_iterator{path.ToStdString()}) {
+			wxString fileName = wxFileNameFromPath(wxString(entry.path()));
+			if (fileName.IsEmpty())
 				continue;
-			folders.push_back(entry);
-		} else {
-			if (showHiddenFiles.value == false && firstChar == '.')
-				continue;
-			files.push_back(entry);
+
+			auto firstChar = fileName[0];
+
+			if (entry.is_directory()) {
+				if (showHiddenDirs.value == false && firstChar == '.')
+					continue;
+				folders.push_back(entry);
+			} else {
+				if (showHiddenFiles.value == false && firstChar == '.')
+					continue;
+				files.push_back(entry);
+			}
 		}
+	} catch (const std::filesystem::filesystem_error &e) {
+		wxLogError("Failed to read directory '%s': %s", path, e.what());
+		return;
 	}
 
 	auto sortRule = [](const std::filesystem::directory_entry &a,

@@ -237,12 +237,20 @@ cmake --install build
 | Flag                     | Default | Description                                           |
 | ------------------------ | ------- | ----------------------------------------------------- |
 | `-DUSE_SYSTEM_WXWIDGETS` | OFF     | Use system wxWidgets instead of FetchContent          |
-| `-DENABLE_TESTS`         | OFF     | Build the test suite                                  |
+| `-DENABLE_TESTS`         | OFF     | Build the test suite (PTY lifecycle tests on Unix)    |
 | `-DENABLE_CLANG_TIDY`    | OFF     | Enable clang-tidy analysis                            |
 | `-DENABLE_WERROR`        | OFF     | Treat warnings as errors                              |
 | `-DENABLE_UNITY_BUILD`   | ON      | Unity build; set to OFF for faster incremental builds |
 
 </details>
+
+Run the available tests with:
+
+```bash
+cmake -S . -B build -DENABLE_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
 **Tech stack:** C++20 · wxWidgets 3.3+ · CMake 3.27+
 

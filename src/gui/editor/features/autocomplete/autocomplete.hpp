@@ -6,6 +6,7 @@ class TextCtrl;
 
 class AutoCompleteController {
   public:
+	~AutoCompleteController();
 	static AutoCompleteController *
 	Create(TextCtrl *textCtrl, languagePreferencesStruct languagePreferences);
 	void Initialize();

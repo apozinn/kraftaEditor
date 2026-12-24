@@ -8,6 +8,7 @@
 #include <wx/fontenum.h>
 #include <wx/menu.h>
 #include <wx/utils.h>
+#include <wx/weakref.h>
 
 #include "themesManager/themesManager.hpp"
 
@@ -198,12 +199,16 @@ bool TerminalView::StartShell() {
 	o.rows = m_rows;
 
 	const int gen = ++m_generation;
+	wxWeakRef<TerminalView> weakSelf(this);
+	wxApp *app = wxTheApp;
 	bool ok = m_pty.Start(
 		o, [this](const char *d, size_t n) { OnPtyData(d, n); },
-		[this, gen](int code) {
-			CallAfter([this, gen, code] {
-				if (gen == m_generation)
-					OnProcessExit(code);
+		[weakSelf, app, gen](int code) {
+			if (!app)
+				return;
+			app->CallAfter([weakSelf, gen, code] {
+				if (weakSelf && gen == weakSelf->m_generation)
+					weakSelf->OnProcessExit(code);
 			});
 		});
 	if (!ok) {

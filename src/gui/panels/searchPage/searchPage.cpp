@@ -9,22 +9,31 @@
 #include <wx/dataview.h>
 #include <wx/menu.h>
 #include <wx/statbmp.h>
+#include <wx/weakref.h>
+
+#include <exception>
+#include <system_error>
 
 SearchPage::SearchPage(wxWindow *parent)
 	: wxPanel(parent, +GUI::ControlID::SearchPage) {
 	m_workspaceRoot = ProjectSettings::Get().GetProjectPath();
-	m_searchEngine.SetWorkspaceRoot(m_workspaceRoot);
 
 	SetupUI();
 	SetupEvents();
 	ApplyTheme();
 }
 
-SearchPage::~SearchPage() { m_searchEngine.RequestCancel(); }
+SearchPage::~SearchPage() {
+	CancelSearch();
+	if (m_searchThread.joinable())
+		m_searchThread.join();
+}
 
 void SearchPage::SetWorkspaceRoot(const wxString &path) {
+	if (m_workspaceRoot == path)
+		return;
+	CancelSearch();
 	m_workspaceRoot = path;
-	m_searchEngine.SetWorkspaceRoot(path);
 }
 
 void SearchPage::SetupUI() {
@@ -180,6 +189,8 @@ void SearchPage::ClearStatus() { m_statusText->SetLabel(""); }
 void SearchPage::PerformSearch() {
 	if (m_searching)
 		return;
+	if (m_searchThread.joinable())
+		m_searchThread.join();
 
 	const wxString needle = m_searchCtrl->GetValue();
 	if (needle.IsEmpty()) {
@@ -190,8 +201,6 @@ void SearchPage::PerformSearch() {
 
 	if (m_workspaceRoot.IsEmpty())
 		m_workspaceRoot = ProjectSettings::Get().GetProjectPath();
-	m_searchEngine.SetWorkspaceRoot(m_workspaceRoot);
-
 	m_resultsModel->Clear();
 	m_searching = true;
 	m_progress->Show();
@@ -200,29 +209,84 @@ void SearchPage::PerformSearch() {
 	ShowStatus(_("Searching..."));
 
 	const int flags = BuildSearchFlags();
+	auto searchEngine = std::make_shared<SearchEngine>();
+	searchEngine->SetWorkspaceRoot(m_workspaceRoot);
+	searchEngine->ResetCancel();
+	m_searchEngine = searchEngine;
+	wxWeakRef<SearchPage> weakSelf(this);
+	wxApp *app = wxTheApp;
+	if (!app) {
+		m_searching = false;
+		m_progress->Hide();
+		m_searchButton->SetLabel(_("Search"));
+		ShowStatus(_("Search could not be started."));
+		return;
+	}
 
-	std::vector<SearchResult> results;
-	m_searchEngine.Search(
-		needle, flags,
-		[&results](const SearchResult &r) { results.push_back(r); }, nullptr);
+	try {
+		m_searchThread = std::thread(
+			[searchEngine, weakSelf, app, needle, flags]() mutable {
+				std::vector<SearchResult> results;
+				bool completed = false;
+				wxString error;
+				try {
+					completed = searchEngine->Search(
+						needle, flags,
+						[&results](const SearchResult &r) {
+							results.push_back(r);
+						},
+						nullptr);
+				} catch (const std::exception &e) {
+					error = wxString::FromUTF8(e.what());
+				}
 
-	m_resultsModel->SetResults(std::move(results));
-
-	m_searching = false;
-	m_progress->Hide();
-	m_searchButton->SetLabel(_("Search"));
-
-	const unsigned int count = m_resultsModel->GetCount();
-	if (count == 0)
-		ShowStatus(_("No results."));
-	else
-		ShowStatus(wxString::Format(_("%u result(s)."), count));
+				app->CallAfter(
+					[weakSelf, results = std::move(results), completed,
+					 error = std::move(error)]() mutable {
+						if (weakSelf)
+							weakSelf->FinishSearch(std::move(results),
+												   completed, error);
+					});
+			});
+	} catch (const std::system_error &e) {
+		m_searching = false;
+		m_progress->Hide();
+		m_searchButton->SetLabel(_("Search"));
+		ShowStatus(wxString::Format(_("Search failed: %s"),
+									wxString::FromUTF8(e.what())));
+	}
 }
 
 void SearchPage::CancelSearch() {
 	if (!m_searching)
 		return;
-	m_searchEngine.RequestCancel();
+	if (m_searchEngine)
+		m_searchEngine->RequestCancel();
+}
+
+void SearchPage::FinishSearch(std::vector<SearchResult> results,
+							  bool completed, const wxString &error) {
+	if (m_searchThread.joinable())
+		m_searchThread.join();
+	m_resultsModel->SetResults(std::move(results));
+	m_searching = false;
+	m_progress->Hide();
+	m_searchButton->SetLabel(_("Search"));
+
+	if (!error.IsEmpty()) {
+		ShowStatus(wxString::Format(_("Search failed: %s"), error));
+		return;
+	}
+
+	const unsigned int count = m_resultsModel->GetCount();
+	if (!completed) {
+		ShowStatus(wxString::Format(_("Search canceled (%u result(s))."),
+									count));
+	} else if (count == 0) {
+		ShowStatus(_("No results."));
+	} else {
+		ShowStatus(wxString::Format(_("%u result(s)."), count));
+	}
 }
 
 void SearchPage::OnSearchButton(wxCommandEvent &) {
@@ -235,6 +299,7 @@ void SearchPage::OnSearchButton(wxCommandEvent &) {
 void SearchPage::OnSearchEnter(wxCommandEvent &) { PerformSearch(); }
 
 void SearchPage::OnCancelButton(wxCommandEvent &) {
+	CancelSearch();
 	m_searchCtrl->SetValue("");
 	m_resultsModel->Clear();
 	ClearStatus();

@@ -564,3 +564,23 @@ msgstr ""
 #: ../src/utils/appPaths/appPaths.cpp:143
 msgid "Warning"
 msgstr ""
+
+#: ../src/gui/editor/controls/textCtrl/textCtrl.cpp
+msgid "This file does not exist"
+msgstr ""
+
+#: ../src/gui/editor/controls/textCtrl/textCtrl.cpp
+msgid "The file could not be saved"
+msgstr ""
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search could not be started."
+msgstr ""
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search failed: %s"
+msgstr ""
+
+#: ../src/gui/panels/searchPage/searchPage.cpp
+msgid "Search canceled (%u result(s))."
+msgstr ""

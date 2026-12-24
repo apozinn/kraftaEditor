@@ -58,8 +58,10 @@ void MainFrame::OnCloseFolder(wxCommandEvent &WXUNUSED(event)) {
 		return;
 	}
 
+	if (!m_tabs->CloseAllFiles())
+		return;
 	m_filesTree->CloseProject();
-	m_tabs->CloseAllFiles();
+	m_searchPage->SetWorkspaceRoot(wxEmptyString);
 
 	wxConfig *config = new wxConfig("krafta-editor");
 	config->Write("workspace", "");

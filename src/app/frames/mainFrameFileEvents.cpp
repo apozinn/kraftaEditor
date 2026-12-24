@@ -39,14 +39,10 @@ void MainFrame::OnFileSystemEvent(wxFileSystemWatcherEvent &event) {
 }
 
 void MainFrame::OpenFolderDialog() {
-	wxDirDialog *dlg =
-		new wxDirDialog(NULL, "Choose project directory", "",
-						wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
-	dlg->ShowModal();
-	wxString path = dlg->GetPath();
-
-	if (path.size())
-		LoadPath(path);
+	wxDirDialog dlg(this, "Choose project directory", "",
+					wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
+	if (dlg.ShowModal() == wxID_OK)
+		LoadPath(dlg.GetPath());
 }
 
 void MainFrame::LoadPath(wxString path) {
@@ -67,12 +63,14 @@ void MainFrame::LoadPath(wxString path) {
 	if (normalizedPath == ProjectSettings::Get().GetProjectPath())
 		return;
 
+	if (!m_tabs->CloseAllFiles())
+		return;
+
 	if (normalizedPath.IsEmpty() || !wxDirExists(normalizedPath)) {
 		wxMessageBox(wxString::Format(_("Directory '%s' does not exist"),
 									  normalizedPath),
 					 "Error", wxICON_ERROR);
 
-		m_tabs->CloseAllFiles();
 		m_filesTree->CloseProject();
 
 		new OpenFolderButton();
@@ -83,13 +81,13 @@ void MainFrame::LoadPath(wxString path) {
 	ProjectSettings::Get().SetProjectPath(normalizedPath);
 	ProjectSettings::Get().SetProjectName(
 		wxFileNameFromPath(fn.GetFullPath().RemoveLast()));
+	m_searchPage->SetWorkspaceRoot(normalizedPath);
 
 	std::string workspaceId = WorkspaceStorageManager::ConvertPathToHash(
 		normalizedPath.ToStdString());
 	WorkspaceStorageManager::Get().Initialize(workspaceId);
 	WorkspaceStorageManager::Get().AddToRecents(normalizedPath);
 
-	m_tabs->CloseAllFiles();
 	SetTitle("Krafta Editor - " + ProjectSettings::Get().GetProjectName());
 
 	if (GetMenuBar() && m_menuBar->recentsWorkspacesMenu) {
@@ -108,14 +106,10 @@ void MainFrame::LoadPath(wxString path) {
 }
 
 void MainFrame::OnOpenFileDialog(wxCommandEvent &WXUNUSED(event)) {
-	wxFileDialog *dlg =
-		new wxFileDialog(NULL, "Choose a file", "", "", "",
-						 wxFD_DEFAULT_STYLE | wxFD_FILE_MUST_EXIST);
-	dlg->ShowModal();
-	wxString path = dlg->GetPath();
-	if (path.size()) {
-		OpenFile(path);
-	}
+	wxFileDialog dlg(this, "Choose a file", "", "", "",
+					 wxFD_DEFAULT_STYLE | wxFD_FILE_MUST_EXIST);
+	if (dlg.ShowModal() == wxID_OK)
+		OpenFile(dlg.GetPath());
 }
 
 void MainFrame::OpenFile(const wxString &filePath) {

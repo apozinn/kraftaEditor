@@ -208,8 +208,10 @@ void Tabs::Add(wxString tab_name, wxString path) {
 }
 
 void Tabs::Close(wxString tab_path) {
-	auto editor = ((Editor *)FindWindowByName(tab_path + "_editor"));
-	auto textCtrl = ((TextCtrl *)FindWindowByName(tab_path + "_textCtrl"));
+	auto *editor =
+		dynamic_cast<Editor *>(FindWindowByLabel(tab_path + "_editor"));
+	auto *textCtrl =
+		dynamic_cast<TextCtrl *>(FindWindowByLabel(tab_path + "_textCtrl"));
 	auto imgContainer =
 		((wxPanel *)FindWindowByLabel(tab_path + "_imageContainer"));
 	auto fileContainer =
@@ -232,13 +234,20 @@ void Tabs::Close(wxString tab_path) {
 		int result = dlg.ShowModal();
 
 		if (result == wxID_OK) {
-			editor->Save(tab_path);
-		}
-		if (result == +Event::Frame::DontSaveChanges) {
-		}
-		if (result == wxID_CANCEL) {
+			if (!editor->Save(tab_path))
+				return;
+		} else if (result != +Event::Frame::DontSaveChanges) {
 			return;
 		}
+	}
+
+	const bool closingFirstSplitTab =
+		ProjectSettings::Get().GetFirstSplittedEditorPath() == tab_path;
+	if (closingFirstSplitTab) {
+		auto *splitEditorTab = dynamic_cast<Tabs *>(
+			FindWindowById(+GUI::ControlID::SplitEditorTabs));
+		if (splitEditorTab && !splitEditorTab->CloseAllFiles())
+			return;
 	}
 
 	wxWindowUpdateLocker freeze(mainCode);
@@ -268,7 +277,7 @@ void Tabs::Close(wxString tab_path) {
 				fileContainer->SetFileHighlight(linkedFile->GetName());
 			}
 
-			auto other_codeContainer = ((Editor *)FindWindowByName(
+			auto other_codeContainer = dynamic_cast<Editor *>(FindWindowByLabel(
 				ProjectSettings::Get().GetCurrentlyFileOpen() + "_editor"));
 			if (other_codeContainer)
 				other_codeContainer->Show();
@@ -321,14 +330,11 @@ void Tabs::Close(wxString tab_path) {
 	} else {
 		if (tab_path == ProjectSettings::Get().GetFirstSplittedEditorPath()) {
 
-			auto splitEditorTab =
-				((Tabs *)FindWindowById(+GUI::ControlID::SplitEditorTabs));
+			auto splitEditorTab = FindWindowById(
+				+GUI::ControlID::SplitEditorTabs);
 			if (splitEditorTab) {
-
 				if (mainCodeParent)
 					mainCodeParent->Unsplit(CodeContainerBlockRight);
-
-				splitEditorTab->CloseAllFiles();
 			}
 
 			if (fileContainer) {
@@ -351,14 +357,43 @@ void Tabs::Close(wxString tab_path) {
 		Destroy();
 }
 
-void Tabs::CloseAllFiles() {
+bool Tabs::CloseAllFiles() {
 	wxWindow *parent = GetParent();
 	if (!parent)
-		return;
-
-	wxWindowUpdateLocker freeze(parent);
+		return true;
 
 	const wxWindowList childrenCopy = parent->GetChildren();
+	std::vector<Editor *> editors;
+	for (wxWindow *child : childrenCopy) {
+		if (!child || child->IsBeingDeleted() ||
+			!child->GetLabel().Contains("_editor"))
+			continue;
+		if (auto *editor = dynamic_cast<Editor *>(child))
+			editors.push_back(editor);
+	}
+
+	for (Editor *editor : editors) {
+		auto *textCtrl = dynamic_cast<TextCtrl *>(
+			wxWindow::FindWindowByLabel(editor->GetName() + "_textCtrl", parent));
+		if (!textCtrl || !textCtrl->Modified())
+			continue;
+
+		SaveChangesDialog dlg(
+			this,
+			wxString::Format(
+				_("Do you want to save the changes you made to: %s?"),
+				wxFileNameFromPath(editor->GetName())),
+			"Krafta Editor");
+		const int result = dlg.ShowModal();
+		if (result == wxID_CANCEL)
+			return false;
+		if (result == wxID_OK && !editor->Save(editor->GetName()))
+			return false;
+		if (result != wxID_OK && result != +Event::Frame::DontSaveChanges)
+			return false;
+	}
+
+	wxWindowUpdateLocker freeze(parent);
 
 	std::vector<wxWindow *> toDestroy;
 	toDestroy.reserve(childrenCopy.size());
@@ -403,6 +438,7 @@ void Tabs::CloseAllFiles() {
 	if (statusBar && !statusBar->IsBeingDeleted()) {
 		statusBar->ClearLabels();
 	}
+	return true;
 }
 
 void Tabs::Select() {
@@ -419,8 +455,9 @@ void Tabs::Select() {
 			other_ct->Hide();
 	}
 
-	auto editor = ((Editor *)FindWindowByName(
-		ProjectSettings::Get().GetCurrentlyFileOpen() + "_editor"));
+	auto editor = dynamic_cast<Editor *>(
+		FindWindowByLabel(ProjectSettings::Get().GetCurrentlyFileOpen() +
+						  "_editor"));
 	if (editor)
 		editor->Show();
 	auto imageContainer = ((wxStaticBitmap *)FindWindowByLabel(
@@ -503,8 +540,8 @@ void Tabs::OnEnterComp(wxMouseEvent &event) {
 	if (!target)
 		return;
 
-	auto textCtrl = ((wxStyledTextCtrl *)FindWindowByName(
-		target->GetParent()->GetName() + "_textCtrl"));
+	auto textCtrl = dynamic_cast<wxStyledTextCtrl *>(
+		FindWindowByLabel(target->GetParent()->GetName() + "_textCtrl"));
 	if (!textCtrl)
 		return;
 
@@ -531,8 +568,8 @@ void Tabs::OnLeaveComp(wxMouseEvent &event) {
 	if (!target)
 		return;
 
-	auto textCtrl = ((wxStyledTextCtrl *)FindWindowByName(
-		target->GetParent()->GetName() + "_textCtrl"));
+	auto textCtrl = dynamic_cast<wxStyledTextCtrl *>(
+		FindWindowByLabel(target->GetParent()->GetName() + "_textCtrl"));
 	if (!textCtrl)
 		return;
 

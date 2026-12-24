@@ -28,6 +28,7 @@ class SearchEngine {
 	bool Search(const wxString &needle, int flags,
 				const ResultCallback &onResult,
 				const ProgressCallback &onProgress = nullptr);
+	void ResetCancel();
 	void RequestCancel();
 	bool IsCancelled() const;
 	bool SearchFile(const wxString &filePath, const wxString &needle, int flags,

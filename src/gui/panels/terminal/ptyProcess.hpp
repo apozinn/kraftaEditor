@@ -107,5 +107,6 @@ class PtyProcess {
 #else
 	int m_masterFd = -1;
 	int m_childPid = 0;
+	std::atomic<bool> m_waiterDone{true};
 #endif
 };
