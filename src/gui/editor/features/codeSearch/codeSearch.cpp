@@ -3,114 +3,161 @@
 
 Search::Search(wxWindow *parent, const wxString &defaultLabel,
 			   wxStyledTextCtrl *editor)
-	: wxPanel(parent, +GUI::ControlID::CodeSearch,
-			  wxPoint(parent->GetSize().GetWidth() - 360, 50), wxSize(250, 35)),
-	  m_input(nullptr), m_editor(editor) {
-	wxSizer *sizer = new wxBoxSizer(wxHORIZONTAL);
+	: wxPanel(parent, +GUI::ControlID::CodeSearch), m_editor(editor),
+	  m_engine(editor) {
 	SetBackgroundColour(parent->GetBackgroundColour());
+	SetForegroundColour(parent->GetForegroundColour());
 
-	m_input = new wxStyledTextCtrl(this, wxID_ANY, wxDefaultPosition,
-								   wxSize(240, 20), wxBORDER_NONE);
+	m_input = new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition,
+							 FromDIP(wxSize(200, -1)), wxBORDER_NONE);
+	m_input->SetHint(_("Search"));
+	m_input->SetBackgroundColour(GetBackgroundColour());
+	m_input->SetForegroundColour(GetForegroundColour());
 
-	m_input->SetWrapMode(wxSTC_WRAP_NONE);
-	m_input->SetUseVerticalScrollBar(false);
-	m_input->SetUseHorizontalScrollBar(false);
-	m_input->SetMarginWidth(0, 0);
-	m_input->SetMarginWidth(1, 0);
-	m_input->SetCaretWidth(2);
-	m_input->StyleClearAll();
+	m_counter = new wxStaticText(
+		this, wxID_ANY, wxEmptyString, wxDefaultPosition,
+		FromDIP(wxSize(60, -1)), wxALIGN_RIGHT | wxST_NO_AUTORESIZE);
 
-	m_input->SetFocus();
+	auto *sizer = new wxBoxSizer(wxHORIZONTAL);
+	const auto flags = wxSizerFlags().CenterVertical().Border(wxALL, FromDIP(4));
 
-	m_input->Bind(wxEVT_STC_CHANGE, &Search::OnChar, this);
-
-	sizer->Add(m_input, 0, wxALL, 5);
-
-	wxAcceleratorEntry accel[1];
-	accel[0].Set(wxACCEL_NORMAL, WXK_ESCAPE, wxID_CLOSE);
-	SetAcceleratorTable(wxAcceleratorTable(1, accel));
-
-	Bind(wxEVT_MENU, &Search::Close, this, wxID_CLOSE);
-	Bind(wxEVT_PAINT, &Search::OnPaint, this);
-
-	if (m_editor) {
-		m_editor->IndicatorSetStyle(SEARCH_INDICATOR, wxSTC_INDIC_ROUNDBOX);
-		m_editor->IndicatorSetForeground(SEARCH_INDICATOR,
-										 wxColour(255, 80, 80));
-		m_editor->IndicatorSetAlpha(SEARCH_INDICATOR, 80);
-	}
-
-	if (!defaultLabel.IsEmpty())
-		m_input->SetText(defaultLabel);
-
+	sizer->Add(m_input, flags);
+	sizer->Add(m_counter, flags);
+	CreateToggle(sizer, "Aa", _("Match case"), wxSTC_FIND_MATCHCASE);
+	CreateToggle(sizer, "W", _("Whole word"), wxSTC_FIND_WHOLEWORD);
+	CreateToggle(sizer, ".*", _("Regular expression"),
+				 wxSTC_FIND_REGEXP | wxSTC_FIND_CXX11REGEX);
+	sizer->Add(CreateButton(wxString::FromUTF8("↑"), _("Previous (Shift+Enter)"),
+							[this] { Navigate(false); }),
+			   flags);
+	sizer->Add(CreateButton(wxString::FromUTF8("↓"), _("Next (Enter)"),
+							[this] { Navigate(true); }),
+			   flags);
+	sizer->Add(CreateButton(wxString::FromUTF8("✕"), _("Close (Esc)"),
+							[this] { Close(); }),
+			   flags);
 	SetSizerAndFit(sizer);
+
+	m_input->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { RunSearch(); });
+	Bind(wxEVT_CHAR_HOOK, &Search::OnKey, this);
+	Bind(wxEVT_PAINT, &Search::OnPaint, this);
+	parent->Bind(wxEVT_SIZE, &Search::OnParentSize, this);
+	if (m_editor)
+		m_editor->Bind(wxEVT_STC_CHANGE, &Search::OnEditorChange, this);
+
+	Reposition();
+	Raise();
+
+	m_input->ChangeValue(defaultLabel);
+	RunSearch();
+	FocusInput();
 }
 
 Search::~Search() {
+	GetParent()->Unbind(wxEVT_SIZE, &Search::OnParentSize, this);
 	if (m_editor)
-		m_editor->IndicatorClearRange(0, m_editor->GetLength());
+		m_editor->Unbind(wxEVT_STC_CHANGE, &Search::OnEditorChange, this);
 }
 
-void Search::OnChar(wxStyledTextEvent &event) {
-	char key = static_cast<char>(event.GetKey());
-
-	if (key == '\n') {
-		DoSearch(true);
-		return;
-	}
-
-	DoSearch(true);
+void Search::FocusInput() {
+	m_input->SetFocus();
+	m_input->SelectAll();
 }
 
-void Search::DoSearch(bool forward) {
-	if (!m_editor)
-		return;
-
-	wxString query = m_input->GetText();
-	int length = m_editor->GetLength();
-
-	m_editor->IndicatorClearRange(0, length);
-
-	if (query.IsEmpty())
-		return;
-
-	m_editor->SetSearchFlags(0);
-	m_editor->SetTargetStart(0);
-	m_editor->SetTargetEnd(length);
-
-	int pos = 0;
-
-	while (true) {
-		pos = m_editor->SearchInTarget(query);
-		if (pos == -1)
-			break;
-
-		m_editor->IndicatorFillRange(pos, query.Length());
-		m_editor->SetTargetStart(pos + query.Length());
-		m_editor->SetTargetEnd(length);
-	}
-
-	m_editor->SetTargetStart(0);
-	m_editor->SetTargetEnd(length);
-
-	int first = m_editor->SearchInTarget(query);
-	if (first != -1)
-		m_editor->GotoPos(first);
+wxStaticText *Search::CreateButton(const wxString &label,
+								   const wxString &tooltip,
+								   std::function<void()> action) {
+	auto *button = new wxStaticText(this, wxID_ANY, label, wxDefaultPosition,
+									FromDIP(wxSize(24, -1)),
+									wxALIGN_CENTRE_HORIZONTAL |
+										wxST_NO_AUTORESIZE);
+	button->SetToolTip(tooltip);
+	button->SetCursor(wxCursor(wxCURSOR_HAND));
+	if (action)
+		button->Bind(wxEVT_LEFT_DOWN, [action](wxMouseEvent &) { action(); });
+	return button;
 }
 
-void Search::Close(wxCommandEvent &) {
+void Search::CreateToggle(wxSizer *sizer, const wxString &label,
+						  const wxString &tooltip, int flag) {
+	wxStaticText *button = CreateButton(label, tooltip);
+
+	button->Bind(wxEVT_LEFT_DOWN, [this, button, flag](wxMouseEvent &) {
+		m_flags ^= flag;
+		button->SetForegroundColour((m_flags & flag) ? wxColour(255, 150, 30)
+													 : GetForegroundColour());
+		button->Refresh();
+		RunSearch();
+	});
+	sizer->Add(button, wxSizerFlags().CenterVertical().Border(wxALL, FromDIP(4)));
+}
+
+void Search::RunSearch(bool select) {
+	m_engine.Find(m_input->GetValue(), m_flags, select);
+	UpdateCounter();
+}
+
+void Search::UpdateCounter() {
+	const bool notFound = !m_input->IsEmpty() && m_engine.Count() == 0;
+
+	m_counter->SetForegroundColour(notFound ? wxColour(230, 80, 80)
+											: GetForegroundColour());
+	m_counter->SetLabel(
+		m_input->IsEmpty()
+			? wxString()
+			: wxString::Format("%zu/%zu", m_engine.Current(), m_engine.Count()));
+	m_counter->Refresh();
+}
+
+void Search::Navigate(bool forward) {
+	forward ? m_engine.Next() : m_engine.Previous();
+	UpdateCounter();
+}
+
+void Search::Close() {
+	m_engine.Clear();
 	if (m_editor)
-		m_editor->IndicatorClearRange(0, m_editor->GetLength());
+		m_editor->SetFocus();
 
-	Destroy();
+	Hide();
+	CallAfter([this] { Destroy(); });
+}
+
+void Search::Reposition() {
+	const int x = GetParent()->GetClientSize().GetWidth() - GetSize().GetWidth() -
+				  FromDIP(110);
+	SetPosition(wxPoint(wxMax(x, 0), FromDIP(50)));
+}
+
+void Search::OnKey(wxKeyEvent &event) {
+	switch (event.GetKeyCode()) {
+	case WXK_ESCAPE:
+		Close();
+		break;
+	case WXK_RETURN:
+	case WXK_NUMPAD_ENTER:
+	case WXK_F3:
+		Navigate(!event.ShiftDown());
+		break;
+	default:
+		event.Skip();
+	}
 }
 
 void Search::OnPaint(wxPaintEvent &) {
 	wxPaintDC dc(this);
 
 	dc.SetBrush(*wxTRANSPARENT_BRUSH);
-	dc.SetPen(wxPen(m_borderColor, 1));
+	dc.SetPen(wxPen(GetForegroundColour().ChangeLightness(60)));
+	dc.DrawRectangle(GetClientSize());
+}
 
-	wxSize size = GetClientSize();
-	dc.DrawRectangle(0, 0, size.GetWidth(), size.GetHeight());
+void Search::OnParentSize(wxSizeEvent &event) {
+	Reposition();
+	event.Skip();
+}
+
+void Search::OnEditorChange(wxStyledTextEvent &event) {
+	RunSearch(false);
+	event.Skip();
 }

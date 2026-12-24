@@ -15,7 +15,7 @@ void MainFrame::OnToggleSearch(wxCommandEvent &WXUNUSED(event)) {
 	} else {
 		wxString defaultLabel = "";
 		auto currentEditor = ((wxStyledTextCtrl *)wxFindWindowByLabel(
-			ProjectSettings::Get().GetCurrentlyFileOpen() + "_codeEditor"));
+			ProjectSettings::Get().GetCurrentlyFileOpen() + "_textCtrl"));
 		if (currentEditor)
 			defaultLabel = currentEditor->GetSelectedText();
 

@@ -38,6 +38,7 @@ Krafta is written in C++ with native widgets, from the interface to the text buf
 
 - **LSP client**: completion, hover, go to definition, references, rename and formatting.
 - **Multicaret editing** and **split editor**.
+- **Terminal**: Powerful, native integrated terminal.
 - **Minimap** for quick navigation.
 - **Color themes** defined in JSON.
 - **Translations**: English and Português (Brasil).

@@ -19,7 +19,7 @@ static const int FULL_SYNC_BYTES = 256 * 1024;
 static const size_t MAX_ITEMS = 200;
 static const char AC_ITEM_SEPARATOR = ' ';
 
-static const int MIN_PREFIX_LEN = 2;
+static const int MIN_PREFIX_LEN = 3;
 
 static int Utf16Len(const char *s, size_t n) {
 	int units = 0;
